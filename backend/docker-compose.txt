@@ -1,0 +1,36 @@
+services:
+  # 1. Container Database (usa un'immagine pronta da Docker Hub)
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: spotify
+      POSTGRES_PASSWORD: spotify
+      POSTGRES_DB: spotify
+    ports:
+      - "5433:5432"
+    volumes:
+      - spotify_db_data:/var/lib/postgresql/data
+
+  # 2. Container Backend (costruisce l'immagine dal Dockerfile in ./backend)
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://spotify:spotify@db:5432/spotify
+      JWT_SECRET: supersegreto123
+    volumes:
+      - spotify_mp3_data:/app/uploads
+    depends_on:
+      - db # Avvia prima il container db
+
+  # 3. Container Frontend (multi-stage build dal Dockerfile in ./frontend)
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend # Avvia prima il backend (così Nginx trova l'host "backend")
+
+# Dichiarazione dei volumi persistenti gestiti da Docker
+volumes:
+  spotify_db_data:
+  spotify_mp3_data:
